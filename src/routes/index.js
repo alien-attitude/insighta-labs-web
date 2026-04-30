@@ -32,6 +32,26 @@ router.get("/login", (req, res) => {
   res.render("login", { csrfToken: res.locals.csrfToken() });
 });
 
+router.get("/auth/callback", (req, res) => {
+  const { access_token, refresh_token } = req.query;
+
+  if (!access_token || !refresh_token) {
+    return res.redirect("/login");
+  }
+
+  const isProd = process.env.NODE_ENV === "production";
+  const opts = {
+    httpOnly: true,
+    sameSite: isProd ? "none" : "lax",
+    secure:   isProd,
+  };
+
+  res.cookie("access_token",  access_token,  { ...opts, maxAge: 3 * 60 * 1000 });
+  res.cookie("refresh_token", refresh_token, { ...opts, maxAge: 5 * 60 * 1000 });
+
+  return res.redirect("/dashboard");
+});
+
 // Trigger GitHub OAuth — redirect to backend
 router.get("/auth/github", (req, res) => {
   res.redirect(`${API_URL}/auth/github`);
